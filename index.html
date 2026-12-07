@@ -1,9 +1,11 @@
 <!doctype html>
-<!-- The fixed link customers use: https://airparkphuket.github.io (published from
-     dev/link-page by dev/site.ps1). The site runs on a laptop behind a Cloudflare quick
-     tunnel whose address changes on every restart; start_pfc.bat writes the current one
-     to link.json and this page forwards there, keeping the path: /login goes to <tunnel>/login
-     (GitHub Pages serves this same page as 404.html for every other path). -->
+<!-- https://airparkphuket.github.io (published from dev/link-page by dev/site.ps1).
+     The site runs on a laptop behind a Cloudflare quick tunnel whose address changes on
+     every restart; start_pfc.bat writes the current one to link.json. The Cloudflare Worker
+     at https://members.airparkphuket.workers.dev reads it and serves the site under that
+     permanent address. This page forwards there, keeping the path (/login goes to
+     members.../login; GitHub Pages serves this same page as 404.html for other paths), or
+     says the site is closed when link.json has no address. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -57,6 +59,7 @@
 </main>
 <script>
 (function () {
+	var MEMBERS = "https://members.airparkphuket.workers.dev";
 	function show(id) {
 		["opening", "closed", "failed"].forEach(function (name) {
 			document.getElementById(name).hidden = name !== id;
@@ -67,7 +70,9 @@
 		.then(function (response) { return response.json(); })
 		.then(function (data) {
 			if (!data.url) { show("closed"); return; }
-			var target = data.url + location.pathname + location.search + location.hash;
+			// The permanent address (Cloudflare Worker, dev/worker/members.js) rather than the
+			// tunnel's, so browsers save passwords for an address that never changes.
+			var target = MEMBERS + location.pathname + location.search + location.hash;
 			var button = document.getElementById("open");
 			button.href = target;
 			button.hidden = false;
